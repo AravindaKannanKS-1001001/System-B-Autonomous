@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Subsystem B — Control-Flow Diagram</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
+
+/* ── Color System ──────────────────────────────────────────────
+   INIT    →  Cyan / Steel Blue   #0ea5e9 / #0c4a6e
+   ENTRY   →  Emerald Green       #10b981 / #064e3b
+   EXIT    →  Amber / Orange      #f59e0b / #451a03
+   BILLING →  Royal Purple        #a855f7 / #2e1065
+   RETRY   →  Red dashed          #f87171
+   DECISION→  Lime / Yellow-Green #a3e635 / #1a2e05
+   BG      →  Deep teal gradient  #00332e → #004940
+────────────────────────────────────────────────────────────── */
+
+*{box-sizing:border-box;margin:0;padding:0}
+
+body{
+  background: linear-gradient(135deg, #003d38 0%, #004940 50%, #003330 100%);
+  background-attachment: fixed;
+  color:#f0ede0;
+  font-family:'IBM Plex Sans',sans-serif;
+  min-height:100vh;
+  padding:32px 24px 80px;
+  /* Vignette overlay */
+  position:relative;
+}
+body::before{
+  content:'';
+  position:fixed;
+  inset:0;
+  background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.45) 100%);
+  pointer-events:none;
+  z-index:0;
+}
+body > *{ position:relative; z-index:1; }
+
+h1{
+  text-align:center;
+  font-family:'IBM Plex Mono',monospace;
+  font-size:15px;
+  font-weight:600;
+  letter-spacing:0.14em;
+  color:#7dd3fc;
+  margin-bottom:6px;
+  text-transform:uppercase;
+  text-shadow: 0 0 20px rgba(125,211,252,0.4);
+}
+.subtitle{
+  text-align:center;
+  font-size:12px;
+  color:#6ee7b7;
+  margin-bottom:40px;
+  font-family:'IBM Plex Mono',monospace;
+  letter-spacing:0.08em;
+}
+
+/* ── Layout ── */
+.diagram{
+  max-width:960px;
+  margin:0 auto;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:0;
+}
+
+/* ── Section headers ── */
+.section-label{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:10px;
+  font-weight:600;
+  letter-spacing:0.18em;
+  text-transform:uppercase;
+  padding:5px 16px;
+  border-radius:4px;
+  margin-bottom:16px;
+  align-self:center;
+}
+.sec-init  {
+  background:linear-gradient(90deg,#0c3d5c,#0c4a6e);
+  color:#7dd3fc;
+  border:1px solid #0ea5e966;
+  box-shadow:0 0 10px rgba(14,165,233,0.25), inset 0 1px 0 rgba(125,211,252,0.15);
+}
+.sec-proc  {
+  background:linear-gradient(90deg,#064e3b,#065f46);
+  color:#6ee7b7;
+  border:1px solid #10b98166;
+  box-shadow:0 0 10px rgba(16,185,129,0.25), inset 0 1px 0 rgba(110,231,183,0.15);
+}
+.sec-exit  {
+  background:linear-gradient(90deg,#451a03,#78350f);
+  color:#fcd34d;
+  border:1px solid #f59e0b66;
+  box-shadow:0 0 10px rgba(245,158,11,0.25), inset 0 1px 0 rgba(252,211,77,0.15);
+}
+.sec-bill  {
+  background:linear-gradient(90deg,#2e1065,#3b0764);
+  color:#d8b4fe;
+  border:1px solid #a855f766;
+  box-shadow:0 0 10px rgba(168,85,247,0.25), inset 0 1px 0 rgba(216,180,254,0.15);
+}
+.sec-final {
+  background:linear-gradient(90deg,#1a2e05,#14532d);
+  color:#a3e635;
+  border:1px solid #a3e63566;
+  box-shadow:0 0 10px rgba(163,230,53,0.2), inset 0 1px 0 rgba(163,230,53,0.1);
+}
+
+/* ── Arrow connector ── */
+.arrow-down{
+  width:2px;
+  background:linear-gradient(to bottom,#6ee7b7,#0d9488);
+  margin:0 auto;
+  position:relative;
+}
+.arrow-down::after{
+  content:'';
+  position:absolute;
+  bottom:-6px;
+  left:50%;
+  transform:translateX(-50%);
+  border-left:5px solid transparent;
+  border-right:5px solid transparent;
+  border-top:7px solid #0d9488;
+}
+.arrow-label{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:9px;
+  color:#a7f3d0;
+  text-align:center;
+  margin:2px 0;
+  letter-spacing:0.05em;
+}
+
+/* ── Nodes ── */
+.node{
+  border-radius:8px;
+  padding:9px 20px;
+  font-family:'IBM Plex Mono',monospace;
+  font-size:11.5px;
+  font-weight:500;
+  letter-spacing:0.04em;
+  text-align:center;
+  white-space:nowrap;
+  position:relative;
+  transition:box-shadow .2s, opacity .15s;
+}
+.node:hover{
+  opacity:0.9;
+}
+
+/* Init nodes — Cyan/Blue family */
+.node-init{
+  background:linear-gradient(135deg,#0c3d5c,#0c4a6e);
+  border:1.5px solid #38bdf8;
+  color:#e0f2fe;
+  min-width:180px;
+  box-shadow:0 4px 12px rgba(14,165,233,0.3), inset 0 1px 0 rgba(125,211,252,0.2);
+}
+.node-start{
+  background:linear-gradient(135deg,#082f49,#0c4a6e);
+  border:2px solid #7dd3fc;
+  color:#e0f2fe;
+  border-radius:20px;
+  padding:8px 28px;
+  font-size:12px;
+  font-weight:600;
+  box-shadow:0 0 20px rgba(14,165,233,0.5), 0 4px 12px rgba(14,165,233,0.3);
+}
+
+/* Entry nodes — Emerald family */
+.node-entry{
+  background:linear-gradient(135deg,#064e3b,#065f46);
+  border:1.5px solid #34d399;
+  color:#d1fae5;
+  min-width:190px;
+  box-shadow:0 4px 12px rgba(16,185,129,0.3), inset 0 1px 0 rgba(110,231,183,0.2);
+}
+.node-entry-decision{
+  background:linear-gradient(135deg,#1a2e05,#14532d);
+  border:1.5px dashed #a3e635;
+  color:#ecfccb;
+  min-width:190px;
+  box-shadow:0 4px 10px rgba(163,230,53,0.2), inset 0 1px 0 rgba(163,230,53,0.1);
+}
+
+/* Exit nodes — Amber family */
+.node-exit{
+  background:linear-gradient(135deg,#451a03,#78350f);
+  border:1.5px solid #fbbf24;
+  color:#fef3c7;
+  min-width:190px;
+  box-shadow:0 4px 12px rgba(245,158,11,0.3), inset 0 1px 0 rgba(252,211,77,0.2);
+}
+.node-exit-decision{
+  background:linear-gradient(135deg,#1a2e05,#14532d);
+  border:1.5px dashed #a3e635;
+  color:#ecfccb;
+  min-width:190px;
+  box-shadow:0 4px 10px rgba(163,230,53,0.2), inset 0 1px 0 rgba(163,230,53,0.1);
+}
+
+/* Billing nodes — Purple family */
+.node-billing{
+  background:linear-gradient(135deg,#2e1065,#3b0764);
+  border:1.5px solid #c084fc;
+  color:#f3e8ff;
+  min-width:190px;
+  box-shadow:0 4px 12px rgba(168,85,247,0.3), inset 0 1px 0 rgba(216,180,254,0.2);
+}
+
+/* Terminal display nodes */
+.node-terminal-entry{
+  background:linear-gradient(135deg,#052e16,#064e3b);
+  border:2px solid #34d399;
+  color:#d1fae5;
+  border-radius:12px;
+  padding:12px 28px;
+  font-size:12.5px;
+  font-weight:600;
+  min-width:200px;
+  box-shadow:0 0 20px rgba(16,185,129,0.4), 0 4px 12px rgba(16,185,129,0.2);
+}
+.node-terminal-exit{
+  background:linear-gradient(135deg,#2e1065,#4c1d95);
+  border:2px solid #c084fc;
+  color:#f3e8ff;
+  border-radius:12px;
+  padding:12px 28px;
+  font-size:12.5px;
+  font-weight:600;
+  min-width:200px;
+  box-shadow:0 0 20px rgba(168,85,247,0.4), 0 4px 12px rgba(168,85,247,0.2);
+}
+
+/* ── Vertical column ── */
+.col{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:0;
+}
+
+/* ── Parallel columns wrapper ── */
+.parallel{
+  display:flex;
+  gap:60px;
+  align-items:flex-start;
+  justify-content:center;
+  width:100%;
+  position:relative;
+}
+
+/* Branch divider */
+.parallel::before{
+  content:'';
+  position:absolute;
+  top:0;
+  left:50%;
+  transform:translateX(-50%);
+  width:1px;
+  height:100%;
+  background:linear-gradient(to bottom,#38bdf8 0%,#10b981 50%,#a855f7 100%);
+  pointer-events:none;
+}
+
+/* ── Split arrow from READ_FRAMES ── */
+.split-zone{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  width:100%;
+}
+.split-bar{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:0;
+  width:100%;
+  position:relative;
+  height:40px;
+}
+.split-bar::before{
+  content:'';
+  position:absolute;
+  top:0;
+  left:50%;
+  transform:translateX(-50%);
+  width:1px;
+  height:20px;
+  background:#38bdf8;
+}
+.split-left{ right:50%; }
+.split-right{ left:50%; }
+.split-bar::after{
+  content:'';
+  position:absolute;
+  top:0;
+  left:50%;
+  width:calc(50% - 30px);
+  height:20px;
+  border-left:1px solid #38bdf8;
+  border-bottom:1px solid #38bdf8;
+  transform:translateX(-100%);
+}
+.split-arrow-left,.split-arrow-right{
+  position:absolute;
+  top:20px;
+  width:1px;
+  height:20px;
+  background:#38bdf8;
+}
+.split-arrow-left{
+  left:calc(25% - 0px);
+}
+.split-arrow-right{
+  right:calc(25% - 0px);
+}
+
+/* ── Retry loop tag ── */
+.retry{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  font-family:'IBM Plex Mono',monospace;
+  font-size:9px;
+  color:#fca5a5;
+  background:rgba(127,29,29,0.55);
+  border:1px dashed #f8717177;
+  border-radius:4px;
+  padding:2px 7px;
+  margin:3px 0;
+  letter-spacing:0.04em;
+  box-shadow:0 0 6px rgba(248,113,113,0.2);
+}
+.retry::before{
+  content:'↺';
+  font-size:10px;
+}
+
+/* ── Arrow colours ── */
+.arr-entry{ background:linear-gradient(to bottom,#059669,#10b981); }
+.arr-entry::after{ border-top-color:#10b981; }
+.arr-exit{ background:linear-gradient(to bottom,#d97706,#f59e0b); }
+.arr-exit::after{ border-top-color:#f59e0b; }
+.arr-bill{ background:linear-gradient(to bottom,#9333ea,#a855f7); }
+.arr-bill::after{ border-top-color:#a855f7; }
+.arr-init{ background:linear-gradient(to bottom,#0284c7,#0ea5e9); }
+.arr-init::after{ border-top-color:#0ea5e9; }
+
+/* ── Column headers ── */
+.col-header{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:10px;
+  font-weight:600;
+  letter-spacing:0.16em;
+  text-transform:uppercase;
+  padding:5px 16px;
+  border-radius:4px;
+  margin-bottom:14px;
+}
+.col-header-entry{
+  background:linear-gradient(90deg,#064e3b,#065f46);
+  color:#6ee7b7;
+  border:1px solid #10b98177;
+  box-shadow:0 0 12px rgba(16,185,129,0.3);
+}
+.col-header-exit{
+  background:linear-gradient(90deg,#451a03,#78350f);
+  color:#fcd34d;
+  border:1px solid #f59e0b77;
+  box-shadow:0 0 12px rgba(245,158,11,0.3);
+}
+
+/* ── Util ── */
+.h8{ height:8px; }
+.h12{ height:12px; }
+.h16{ height:16px; }
+.h20{ height:20px; }
+.h28{ height:28px; }
+</style>
+</head>
+<body>
+
+<h1>Subsystem B — Operational Control-Flow</h1>
+<div class="subtitle">Vehicle Entry &amp; Exit Processing Pipeline · State Machine Overview</div>
+
+<div class="diagram">
+
+  <!-- ═══════════════════════════════════
+       SECTION 1 — SYSTEM INITIALIZATION
+       ═══════════════════════════════════ -->
+  <div class="section-label sec-init">§1 — System Initialization</div>
+
+  <div class="col">
+    <div class="node node-start">START</div>
+
+    <div class="h16"></div>
+    <div class="arrow-down arr-init" style="height:14px"></div>
+    <div class="h16"></div>
+
+    <div class="node node-init">INIT</div>
+
+    <div class="h8"></div>
+    <div class="arrow-label">boot system</div>
+    <div class="arrow-down arr-init" style="height:10px"></div>
+    <div class="h8"></div>
+
+    <div class="node node-init">CONNECT_CAMS</div>
+
+    <div class="h8"></div>
+    <div class="arrow-label">cameras ready</div>
+    <div class="arrow-down arr-init" style="height:10px"></div>
+    <div class="h8"></div>
+
+    <div class="node node-init" style="background:linear-gradient(135deg,#082f49,#0c4a6e);border-color:#38bdf8;color:#e0f2fe;font-weight:600;box-shadow:0 0 14px rgba(14,165,233,0.5);">READ_FRAMES</div>
+  </div>
+
+  <div class="h28"></div>
+
+  <!-- ═══════════════════════════════════
+       SECTION 2 — PARALLEL BRANCHES
+       ═══════════════════════════════════ -->
+  <div class="section-label sec-proc" style="margin-bottom:10px;">§2 — Parallel Processing Branches</div>
+
+  <!-- visual split line -->
+  <div style="width:560px;height:1px;background:linear-gradient(to right,transparent,#0ea5e9,#10b981,#f59e0b,#a855f7,transparent);margin-bottom:6px;"></div>
+  <div style="display:flex;width:560px;justify-content:space-between;margin-bottom:20px;">
+    <div style="display:flex;align-items:center;gap:6px;">
+      <div style="width:10px;height:10px;border-radius:50%;background:#34d399;"></div>
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:#6ee7b7;letter-spacing:0.1em;">LEFT = VEHICLE ENTRY</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:#fcd34d;letter-spacing:0.1em;">VEHICLE EXIT = RIGHT</span>
+      <div style="width:10px;height:10px;border-radius:50%;background:#fbbf24;"></div>
+    </div>
+  </div>
+
+  <div class="parallel">
+
+    <!-- ───── LEFT: ENTRY WORKFLOW ───── -->
+    <div class="col">
+      <div class="col-header col-header-entry">Entry Workflow</div>
+
+      <div class="node node-entry">CHECK_ENTRY_FRAME</div>
+      <div class="h8"></div>
+      <div class="retry">invalid → RECONNECT_ENTRY → READ_FRAMES</div>
+      <div class="arrow-label" style="color:#a7f3d0;">valid</div>
+      <div class="arrow-down arr-entry" style="height:10px"></div>
+      <div class="h8"></div>
+
+      <div class="node node-entry">RESIZE_ENTRY</div>
+      <div class="h8"></div>
+      <div class="arrow-down arr-entry" style="height:10px"></div>
+      <div class="h8"></div>
+
+      <div class="node node-entry-decision">ENTRY_SKIP_CHECK</div>
+      <div class="h8"></div>
+      <div class="retry">skip → READ_FRAMES</div>
+      <div class="arrow-label" style="color:#a7f3d0;">process</div>
+      <div class="arrow-down arr-entry" style="height:10px"></div>
+      <div class="h8"></div>
+
+      <div class="node node-entry">OCR_ENTRY</div>
+      <div class="h8"></div>
+      <div class="arrow-down arr-entry" style="height:10px"></div>
+      <div class="h8"></div>
+
+      <div class="node node-entry">CLEAN_ENTRY</div>
+      <div class="h8"></div>
+      <div class="arrow-down arr-entry" style="height:10px"></div>
+      <div class="h8"></div>
+
+      <div class="node node-entry-decision">VALIDATE_ENTRY</div>
+      <div class="h8"></div>
+      <div class="retry">invalid → OCR_ENTRY</div>
+      <div class="arrow-label" style="color:#a7f3d0;">valid</div>
+      <div class="arrow-down arr-entry" style="height:10px"></div>
+      <div class="h8"></div>
+
+      <div class="node node-entry">CONF_ENTRY</div>
+      <div class="h8"></div>
+      <div class="retry">low confidence → OCR_ENTRY</div>
+      <div class="arrow-label" style="color:#a7f3d0;">high</div>
+      <div class="arrow-down arr-entry" style="height:10px"></div>
+      <div class="h8"></div>
+
+      <div class="node node-entry">VOTE_ENTRY</div>
+      <div class="h8"></div>
+      <div class="retry">insufficient votes → OCR_ENTRY</div>
+      <div class="arrow-label" style="color:#a7f3d0;">confirmed</div>
+      <div class="arrow-down arr-entry" style="height:10px"></div>
+      <div class="h8"></div>
+
+      <div class="node node-entry">COOLDOWN_ENTRY</div>
+      <div class="h8"></div>
+      <div class="arrow-label" style="color:#a7f3d0;">pass</div>
+      <div class="arrow-down arr-entry" style="height:10px"></div>
+      <div class="h8"></div>
+
+      <div class="node node-entry">ENTRY_FLOW</div>
+      <div class="h8"></div>
+      <div class="arrow-down arr-entry" style="height:10px"></div>
+      <div class="h8"></div>
+
+      <div class="node node-entry-decision">VEHICLE_EXISTS</div>
+      <div class="h8"></div>
+      <div class="retry">already inside → DISPLAY_ENTRY</div>
+      <div class="arrow-label" style="color:#a7f3d0;">new</div>
+      <div class="arrow-down arr-entry" style="height:10px"></div>
+      <div class="h8"></div>
+
+      <div class="node node-entry">STORE_ENTRY</div>
+      <div class="h8"></div>
+      <div class="arrow-label" style="color:#a7f3d0;">stored</div>
+      <div class="arrow-down arr-entry" style="height:14px"></div>
+      <div class="h16"></div>
+
+      <!-- SECTION 4 — terminal -->
+      <div class="section-label sec-final" style="margin-bottom:8px;font-size:9px;">§4 — Output</div>
+      <div class="node node-terminal-entry">DISPLAY_ENTRY</div>
+      <div class="h12"></div>
+      <div class="arrow-label" style="color:#a7f3d0;font-size:9px;">↺ loop → READ_FRAMES</div>
+    </div>
+
+    <!-- ───── RIGHT: EXIT WORKFLOW ───── -->
+    <div class="col">
+      <div class="col-header col-header-exit">Exit Workflow</div>
+
+      <div class="node node-exit">CHECK_EXIT_FRAME</div>
+      <div class="h8"></div>
+      <div class="retry" style="color:#fca5a5;background:rgba(127,29,29,0.55);border-color:#f8717177;">invalid → RECONNECT_EXIT → READ_FRAMES</div>
+      <div class="arrow-label" style="color:#a7f3d0;">valid</div>
+      <div class="arrow-down arr-exit" style="height:10px"></div>
+      <div class="h8"></div>
+
+      <div class="node node-exit">RESIZE_EXIT</div>
+      <div class="h8"></div>
+      <div class="arrow-down arr-exit" style="height:10px"></div>
+      <div class="h8"></div>
+
+      <div class="node node-exit-decision">EXIT_SKIP_CHECK</div>
+      <div class="h8"></div>
+      <div class="retry" style="color:#fca5a5;background:rgba(127,29,29,0.55);border-color:#f8717177;">skip → READ_FRAMES</div>
+      <div class="arrow-label" style="color:#a7f3d0;">process</div>
+      <div class="arrow-down arr-exit" style="height:10px"></div>
+      <div class="h8"></div>
+
+      <div class="node node-exit">OCR_EXIT</div>
+      <div class="h8"></div>
+      <div class="arrow-down arr-exit" style="height:10px"></div>
+      <div class="h8"></div>
+
+      <div class="node node-exit">CLEAN_EXIT</div>
+      <div class="h8"></div>
+      <div class="arrow-down arr-exit" style="height:10px"></div>
+      <div class="h8"></div>
+
+      <div class="node node-exit-decision">VALIDATE_EXIT</div>
+      <div class="h8"></div>
+      <div class="retry" style="color:#fca5a5;background:rgba(127,29,29,0.55);border-color:#f8717177;">invalid → OCR_EXIT</div>
+      <div class="arrow-label" style="color:#a7f3d0;">valid</div>
+      <div class="arrow-down arr-exit" style="height:10px"></div>
+      <div class="h8"></div>
+
+      <div class="node node-exit">CONF_EXIT</div>
+      <div class="h8"></div>
+      <div class="retry" style="color:#fca5a5;background:rgba(127,29,29,0.55);border-color:#f8717177;">low confidence → OCR_EXIT</div>
+      <div class="arrow-label" style="color:#a7f3d0;">high</div>
+      <div class="arrow-down arr-exit" style="height:10px"></div>
+      <div class="h8"></div>
+
+      <div class="node node-exit">VOTE_EXIT</div>
+      <div class="h8"></div>
+      <div class="retry" style="color:#fca5a5;background:rgba(127,29,29,0.55);border-color:#f8717177;">insufficient votes → OCR_EXIT</div>
+      <div class="arrow-label" style="color:#a7f3d0;">confirmed</div>
+      <div class="arrow-down arr-exit" style="height:10px"></div>
+      <div class="h8"></div>
+
+      <div class="node node-exit">COOLDOWN_EXIT</div>
+      <div class="h8"></div>
+      <div class="arrow-label" style="color:#a7f3d0;">pass</div>
+      <div class="arrow-down arr-exit" style="height:10px"></div>
+      <div class="h8"></div>
+
+      <div class="node node-exit">EXIT_FLOW</div>
+      <div class="h8"></div>
+      <div class="arrow-down arr-exit" style="height:10px"></div>
+      <div class="h8"></div>
+
+      <div class="node node-exit-decision">VEHICLE_FOUND</div>
+      <div class="h8"></div>
+      <div class="retry" style="color:#fca5a5;background:rgba(127,29,29,0.55);border-color:#f8717177;">not found → DISPLAY_EXIT</div>
+      <div class="arrow-label" style="color:#a7f3d0;">found</div>
+      <div class="arrow-down arr-exit" style="height:10px"></div>
+      <div class="h8"></div>
+
+      <!-- SECTION 3 — Billing -->
+      <div class="section-label sec-bill" style="margin-bottom:8px;font-size:9px;">§3 — Billing Engine</div>
+
+      <div class="node node-billing">CALC_DURATION</div>
+      <div class="h8"></div>
+      <div class="arrow-down arr-bill" style="height:10px"></div>
+      <div class="h8"></div>
+
+      <div class="node node-billing">CALC_BASE_FEE</div>
+      <div class="h8"></div>
+      <div class="arrow-down arr-bill" style="height:10px"></div>
+      <div class="h8"></div>
+
+      <div class="node node-billing">EXTRACT_STATE</div>
+      <div class="h8"></div>
+      <div class="arrow-label" style="color:#a7f3d0;">state code</div>
+      <div class="arrow-down arr-bill" style="height:10px"></div>
+      <div class="h8"></div>
+
+      <div class="node node-billing">COMPUTE_DISCOUNT</div>
+      <div class="h8"></div>
+      <div class="arrow-down arr-bill" style="height:10px"></div>
+      <div class="h8"></div>
+
+      <div class="node node-billing">APPLY_CAP</div>
+      <div class="h8"></div>
+      <div class="arrow-label" style="color:#a7f3d0;">capped fee</div>
+      <div class="arrow-down arr-bill" style="height:10px"></div>
+      <div class="h8"></div>
+
+      <div class="node node-billing" style="background:linear-gradient(135deg,#3b0764,#4c1d95);border-color:#d8b4fe;font-weight:600;box-shadow:0 0 14px rgba(168,85,247,0.5);">FINAL_BILL</div>
+      <div class="h8"></div>
+      <div class="arrow-down arr-bill" style="height:10px"></div>
+      <div class="h8"></div>
+
+      <div class="node node-billing">SAVE_JSON</div>
+      <div class="h8"></div>
+      <div class="arrow-label" style="color:#a7f3d0;">persist record</div>
+      <div class="arrow-down arr-bill" style="height:10px"></div>
+      <div class="h8"></div>
+
+      <div class="node node-billing">REMOVE_ACTIVE</div>
+      <div class="h8"></div>
+      <div class="arrow-label" style="color:#a7f3d0;">session closed</div>
+      <div class="arrow-down arr-exit" style="height:14px"></div>
+      <div class="h16"></div>
+
+      <!-- SECTION 4 — terminal -->
+      <div class="section-label sec-final" style="margin-bottom:8px;font-size:9px;">§4 — Output</div>
+      <div class="node node-terminal-exit">DISPLAY_EXIT</div>
+      <div class="h12"></div>
+      <div class="arrow-label" style="color:#a7f3d0;font-size:9px;">↺ loop → READ_FRAMES</div>
+    </div>
+
+  </div><!-- end .parallel -->
+
+  <!-- ── Premium Legend ── -->
+  <div style="
+    margin-top:52px;
+    padding:28px 36px 24px;
+    background:linear-gradient(135deg,rgba(0,40,36,0.9),rgba(0,30,28,0.95));
+    border:1px solid rgba(255,255,255,0.1);
+    border-radius:16px;
+    box-shadow:0 8px 40px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.05), inset 0 1px 0 rgba(255,255,255,0.08);
+    max-width:780px;
+    width:100%;
+    backdrop-filter:blur(8px);
+  ">
+    <!-- Title -->
+    <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;color:#6ee7b7;letter-spacing:0.2em;text-transform:uppercase;text-align:center;margin-bottom:22px;opacity:0.9;">
+      ▸ Flow Category Legend
+    </div>
+
+    <!-- Card grid -->
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">
+
+      <!-- System Initialization -->
+      <div style="
+        display:flex;align-items:center;gap:12px;
+        padding:11px 16px;
+        background:linear-gradient(135deg,rgba(12,61,92,0.8),rgba(12,74,110,0.6));
+        border:1px solid #0ea5e988;
+        border-radius:10px;
+        box-shadow:0 0 14px rgba(14,165,233,0.2), inset 0 1px 0 rgba(125,211,252,0.1);
+        transition:box-shadow .2s;
+        cursor:default;
+      " onmouseover="this.style.boxShadow='0 0 22px rgba(14,165,233,0.4),inset 0 1px 0 rgba(125,211,252,0.15)'"
+         onmouseout="this.style.boxShadow='0 0 14px rgba(14,165,233,0.2),inset 0 1px 0 rgba(125,211,252,0.1)'">
+        <div style="width:16px;height:16px;border-radius:4px;background:linear-gradient(135deg,#0c3d5c,#0ea5e9);border:1.5px solid #38bdf8;box-shadow:0 0 8px rgba(14,165,233,0.6);flex-shrink:0;"></div>
+        <div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;font-weight:600;color:#7dd3fc;letter-spacing:0.06em;">System Init</div>
+          <div style="font-family:'IBM Plex Sans',sans-serif;font-size:9.5px;color:#93c5fd;opacity:0.8;margin-top:1px;">Boot · Camera · Loop</div>
+        </div>
+      </div>
+
+      <!-- Entry Workflow -->
+      <div style="
+        display:flex;align-items:center;gap:12px;
+        padding:11px 16px;
+        background:linear-gradient(135deg,rgba(6,78,59,0.8),rgba(6,95,70,0.6));
+        border:1px solid #10b98188;
+        border-radius:10px;
+        box-shadow:0 0 14px rgba(16,185,129,0.2), inset 0 1px 0 rgba(110,231,183,0.1);
+        transition:box-shadow .2s;
+        cursor:default;
+      " onmouseover="this.style.boxShadow='0 0 22px rgba(16,185,129,0.4),inset 0 1px 0 rgba(110,231,183,0.15)'"
+         onmouseout="this.style.boxShadow='0 0 14px rgba(16,185,129,0.2),inset 0 1px 0 rgba(110,231,183,0.1)'">
+        <div style="width:16px;height:16px;border-radius:4px;background:linear-gradient(135deg,#064e3b,#10b981);border:1.5px solid #34d399;box-shadow:0 0 8px rgba(16,185,129,0.6);flex-shrink:0;"></div>
+        <div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;font-weight:600;color:#6ee7b7;letter-spacing:0.06em;">Entry Workflow</div>
+          <div style="font-family:'IBM Plex Sans',sans-serif;font-size:9.5px;color:#a7f3d0;opacity:0.8;margin-top:1px;">OCR · Validate · Store</div>
+        </div>
+      </div>
+
+      <!-- Exit Workflow -->
+      <div style="
+        display:flex;align-items:center;gap:12px;
+        padding:11px 16px;
+        background:linear-gradient(135deg,rgba(69,26,3,0.8),rgba(120,53,15,0.6));
+        border:1px solid #f59e0b88;
+        border-radius:10px;
+        box-shadow:0 0 14px rgba(245,158,11,0.2), inset 0 1px 0 rgba(252,211,77,0.1);
+        transition:box-shadow .2s;
+        cursor:default;
+      " onmouseover="this.style.boxShadow='0 0 22px rgba(245,158,11,0.4),inset 0 1px 0 rgba(252,211,77,0.15)'"
+         onmouseout="this.style.boxShadow='0 0 14px rgba(245,158,11,0.2),inset 0 1px 0 rgba(252,211,77,0.1)'">
+        <div style="width:16px;height:16px;border-radius:4px;background:linear-gradient(135deg,#451a03,#f59e0b);border:1.5px solid #fbbf24;box-shadow:0 0 8px rgba(245,158,11,0.6);flex-shrink:0;"></div>
+        <div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;font-weight:600;color:#fcd34d;letter-spacing:0.06em;">Exit Workflow</div>
+          <div style="font-family:'IBM Plex Sans',sans-serif;font-size:9.5px;color:#fde68a;opacity:0.8;margin-top:1px;">OCR · Match · Release</div>
+        </div>
+      </div>
+
+      <!-- Billing Engine -->
+      <div style="
+        display:flex;align-items:center;gap:12px;
+        padding:11px 16px;
+        background:linear-gradient(135deg,rgba(46,16,101,0.8),rgba(59,7,100,0.6));
+        border:1px solid #a855f788;
+        border-radius:10px;
+        box-shadow:0 0 14px rgba(168,85,247,0.2), inset 0 1px 0 rgba(216,180,254,0.1);
+        transition:box-shadow .2s;
+        cursor:default;
+      " onmouseover="this.style.boxShadow='0 0 22px rgba(168,85,247,0.4),inset 0 1px 0 rgba(216,180,254,0.15)'"
+         onmouseout="this.style.boxShadow='0 0 14px rgba(168,85,247,0.2),inset 0 1px 0 rgba(216,180,254,0.1)'">
+        <div style="width:16px;height:16px;border-radius:4px;background:linear-gradient(135deg,#2e1065,#a855f7);border:1.5px solid #c084fc;box-shadow:0 0 8px rgba(168,85,247,0.6);flex-shrink:0;"></div>
+        <div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;font-weight:600;color:#d8b4fe;letter-spacing:0.06em;">Billing Engine</div>
+          <div style="font-family:'IBM Plex Sans',sans-serif;font-size:9.5px;color:#e9d5ff;opacity:0.8;margin-top:1px;">Fee · Discount · Record</div>
+        </div>
+      </div>
+
+      <!-- Decision / Branch -->
+      <div style="
+        display:flex;align-items:center;gap:12px;
+        padding:11px 16px;
+        background:linear-gradient(135deg,rgba(26,46,5,0.8),rgba(20,83,45,0.5));
+        border:1px dashed #a3e63588;
+        border-radius:10px;
+        box-shadow:0 0 14px rgba(163,230,53,0.15), inset 0 1px 0 rgba(163,230,53,0.08);
+        transition:box-shadow .2s;
+        cursor:default;
+      " onmouseover="this.style.boxShadow='0 0 22px rgba(163,230,53,0.3),inset 0 1px 0 rgba(163,230,53,0.12)'"
+         onmouseout="this.style.boxShadow='0 0 14px rgba(163,230,53,0.15),inset 0 1px 0 rgba(163,230,53,0.08)'">
+        <div style="width:16px;height:16px;border-radius:4px;background:linear-gradient(135deg,#1a2e05,#4d7c0f);border:1.5px dashed #a3e635;box-shadow:0 0 8px rgba(163,230,53,0.5);flex-shrink:0;"></div>
+        <div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;font-weight:600;color:#bef264;letter-spacing:0.06em;">Decision Node</div>
+          <div style="font-family:'IBM Plex Sans',sans-serif;font-size:9.5px;color:#d9f99d;opacity:0.8;margin-top:1px;">Branch · Condition</div>
+        </div>
+      </div>
+
+      <!-- Retry / Exception -->
+      <div style="
+        display:flex;align-items:center;gap:12px;
+        padding:11px 16px;
+        background:linear-gradient(135deg,rgba(127,29,29,0.5),rgba(153,27,27,0.35));
+        border:1px dashed #f8717166;
+        border-radius:10px;
+        box-shadow:0 0 14px rgba(248,113,113,0.15), inset 0 1px 0 rgba(252,165,165,0.08);
+        transition:box-shadow .2s;
+        cursor:default;
+      " onmouseover="this.style.boxShadow='0 0 22px rgba(248,113,113,0.3),inset 0 1px 0 rgba(252,165,165,0.12)'"
+         onmouseout="this.style.boxShadow='0 0 14px rgba(248,113,113,0.15),inset 0 1px 0 rgba(252,165,165,0.08)'">
+        <div style="width:28px;height:2px;border-top:2px dashed #f87171;box-shadow:0 0 6px rgba(248,113,113,0.6);flex-shrink:0;margin-top:1px;"></div>
+        <div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;font-weight:600;color:#fca5a5;letter-spacing:0.06em;">Retry / Exception</div>
+          <div style="font-family:'IBM Plex Sans',sans-serif;font-size:9.5px;color:#fecaca;opacity:0.8;margin-top:1px;">Error · Loop-back path</div>
+        </div>
+      </div>
+
+    </div><!-- end grid -->
+  </div><!-- end legend -->
+
+</div><!-- end .diagram -->
+</body>
+</html>
